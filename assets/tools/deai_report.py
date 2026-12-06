@@ -8,7 +8,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 try:
     rules = json.load(io.open(os.path.join(HERE, "renwei", "data", "rules.json"), encoding="utf-8"))["rules"]
 except Exception:
-    print("未安装 renwei 词库（assets/tools/renwei/），人味报告跳过。")
+    print("未安装 renwei 词库，人味报告跳过。获取方式：把第三方项目 MAXCUK/renwei 的 data/rules.json 放到 "
+          + os.path.join(HERE, "renwei", "data", "rules.json") + " 即可（不随本项目分发，请自行核对其许可证）。")
     raise SystemExit(0)
 dual = {x["id"]: x for x in json.load(io.open(os.path.join(HERE, "renwei-calib-dual.json"), encoding="utf-8"))["rules"]}
 HAN = re.compile(r"[\u4e00-\u9fff]")
