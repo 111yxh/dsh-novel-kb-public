@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Novel knowledge base",
+    "description": "A visual knowledge base in the sidebar: drop a whole manuscript in, and it splits chapters, indexes dialogue and scenes, measures prose metrics, and writes editable KB documents. When the KB is ready, create a session and hand it a ready-to-work prompt.",
+    "detail": "docs/DETAIL.md"
+  }
+}

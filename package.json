@@ -1,0 +1,33 @@
+{
+  "name": "@local/dsh-novel-kb",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Novel knowledge base in the sidebar: import a manuscript, index it, keep writable KB documents, and hand a ready-to-work prompt to a new session. 侧边栏小说知识库：导入原文、建索引、可改的知识库文档、一键开新对话并带上提示词。",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg"
+  ],
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web"
+    },
+    "marketplace": {
+      "profiles": ["desktop", "web"],
+      "requiresBuildApproval": false,
+      "requiresRestart": false,
+      "manualSteps": false
+    }
+  }
+}

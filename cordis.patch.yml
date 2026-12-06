@@ -1,0 +1,7 @@
+- insert:
+    - id: dsh-novel-kb
+      name: '@local/dsh-novel-kb'
+      # workspacePath：点「开新对话」时新会话所在的目录（不存在会依次回落：
+      # 界面里填的 → 这里 → 环境变量 DSH_NOVEL_KB_WORKSPACE → 默认写作工作区 → 当前目录）
+      config:
+        workspacePath: ''  # 留空 = 用界面上的写作工作区输入框

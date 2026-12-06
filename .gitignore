@@ -1,0 +1,15 @@
+.DS_Store
+Thumbs.db
+node_modules/
+*.log
+*.tmp
+_*.out
+_*.err
+.env
+.env.*
+dist/
+coverage/
+__pycache__/
+*.pyc
+*.check.json
+*.orig.md
