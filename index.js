@@ -38,6 +38,9 @@ import {
   cardTemplate,
 } from './deepread.js';
 import { createWorker } from './worker.js';
+import http from 'node:http';
+import https from 'node:https';
+import tls from 'node:tls';
 
 const execFileP = promisify(execFile);
 
@@ -117,6 +120,124 @@ function draftsDir(title) {
 // 工具目录：<工作区>/.dsh/tools（continuity.py / deai_report.py / diff_learn.py）
 function toolsDir() {
   return path.join(resolveWorkspace(), '.dsh', 'tools');
+}
+
+// 人味语料库（第三方，MIT）：不随本项目分发，点了才从上游拉一份。
+const CORPUS_RAW = 'https://raw.githubusercontent.com/MAXCUK/renwei/main/skills/renwei-deai/data/rules.json';
+
+// 下载器：先直连，不通就走代理（环境变量优先，再试本机常见端口）。
+// 不依赖第三方包：CONNECT 隧道 + tls 自己手写。
+function proxyCandidates() {
+  const out = [];
+  for (const k of ['HTTPS_PROXY', 'https_proxy', 'HTTP_PROXY', 'http_proxy', 'ALL_PROXY', 'all_proxy']) {
+    const v = process.env[k];
+    if (v && !out.includes(v)) out.push(v);
+  }
+  for (const v of ['http://127.0.0.1:7890', 'http://127.0.0.1:10809', 'http://127.0.0.1:1080']) {
+    if (!out.includes(v)) out.push(v);
+  }
+  return out;
+}
+
+function dechunk(body) {
+  if (!/^[0-9a-fA-F]+\r\n/.test(body)) return body;
+  let out = '';
+  let i = 0;
+  while (i < body.length) {
+    const j = body.indexOf('\r\n', i);
+    if (j < 0) break;
+    const n = parseInt(body.slice(i, j), 16);
+    if (!n) break;
+    out += body.slice(j + 2, j + 2 + n);
+    i = j + 2 + n + 2;
+  }
+  return out || body;
+}
+
+function fetchViaProxy(url, proxy, timeout = 20000) {
+  return new Promise((resolve, reject) => {
+    let target;
+    let p;
+    try { target = new URL(url); p = new URL(proxy); } catch { reject(new Error('代理地址不合法')); return; }
+    const port = Number(target.port || 443);
+    const headers = {};
+    if (p.username) {
+      headers['proxy-authorization'] = 'Basic ' + Buffer.from(decodeURIComponent(p.username) + ':' + decodeURIComponent(p.password)).toString('base64');
+    }
+    const creq = http.request({
+      host: p.hostname, port: Number(p.port || 80), method: 'CONNECT',
+      path: target.hostname + ':' + port, headers,
+    });
+    creq.setTimeout(timeout, () => creq.destroy(new Error('代理连接超时')));
+    creq.on('connect', (res, socket) => {
+      if (res.statusCode !== 200) { socket.destroy(); reject(new Error('代理拒绝 CONNECT ' + res.statusCode)); return; }
+      const s = tls.connect({ socket, servername: target.hostname }, () => {
+        s.write('GET ' + target.pathname + target.search + ' HTTP/1.1\r\n'
+          + 'Host: ' + target.hostname + '\r\n'
+          + 'User-Agent: dsh-novel-kb\r\n'
+          + 'Accept-Encoding: identity\r\n'
+          + 'Connection: close\r\n\r\n');
+      });
+      let raw = '';
+      s.setEncoding('utf8');
+      s.on('data', (c) => { raw += c; });
+      s.on('end', () => {
+        const i = raw.indexOf('\r\n\r\n');
+        const head = i >= 0 ? raw.slice(0, i) : '';
+        let body = i >= 0 ? raw.slice(i + 4) : raw;
+        const m = head.match(/^HTTP\/1\.[01] (\d{3})/);
+        if (!m || m[1] !== '200') { reject(new Error('HTTP ' + (m ? m[1] : '?'))); return; }
+        if (/transfer-encoding:\s*chunked/i.test(head)) body = dechunk(body);
+        resolve(body);
+      });
+      s.on('error', reject);
+    });
+    creq.on('error', reject);
+    creq.end();
+  });
+}
+
+async function fetchText(url, timeout = 20000) {
+  try {
+    return await new Promise((resolve, reject) => {
+      const req = https.get(url, { headers: { 'user-agent': 'dsh-novel-kb', 'accept-encoding': 'identity' } }, (res) => {
+        if (res.statusCode !== 200) { res.resume(); reject(new Error('HTTP ' + res.statusCode)); return; }
+        let buf = '';
+        res.setEncoding('utf8');
+        res.on('data', (c) => { buf += c; });
+        res.on('end', () => resolve(buf));
+      });
+      req.setTimeout(timeout, () => req.destroy(new Error('下载超时')));
+      req.on('error', reject);
+    });
+  } catch (e) {
+    const errs = [String((e && e.message) || e)];
+    for (const proxy of proxyCandidates()) {
+      try {
+        return await fetchViaProxy(url, proxy, timeout);
+      } catch (e2) {
+        errs.push(proxy + ' → ' + String((e2 && e2.message) || e2));
+      }
+    }
+    throw new ApiError('bad-gateway', '下载失败：' + errs.join(' ｜ '));
+  }
+}
+
+async function installCorpus() {
+  const dir = path.join(toolsDir(), 'renwei', 'data');
+  const file = path.join(dir, 'rules.json');
+  const body = await fetchText(CORPUS_RAW);
+  let rules = 0;
+  try {
+    const data = JSON.parse(body);
+    rules = Array.isArray(data) ? data.length
+      : (data && Array.isArray(data.rules) ? data.rules.length : Object.keys(data || {}).length);
+  } catch {
+    throw new ApiError('bad-gateway', '下载到的不是合法 JSON，可能被代理页面拦截');
+  }
+  await mkdir(dir, { recursive: true });
+  await writeFile(file, body, 'utf8');
+  return { file, bytes: body.length, rules, source: CORPUS_RAW };
 }
 
 // 找一个能跑的 python：优先 py 启动器（Windows 上最稳），其次 python3 / python。
@@ -2907,6 +3028,9 @@ export function apply(ctx, config = {}) {
             break;
           case 'envcheck':
             data = await envCheck();
+            break;
+          case 'installCorpus':
+            data = await installCorpus();
             break;
           case 'envfix':
             data = await envFix(body || {});

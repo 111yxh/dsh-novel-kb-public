@@ -84,3 +84,13 @@ docs/           使用手册、实现细节
 ## 许可
 
 MIT，见 [LICENSE](LICENSE)。
+
+## 人味词料库（可选，第三方）
+
+「人味报告」靠一份第三方规则表打分。它**不随本项目分发**（上游是 MIT，但数据和许可都归上游，本项目只提供一键获取）：
+
+- 面板顶部「环境」→「安装人味词料库（第三方 MIT）」，会从 `https://raw.githubusercontent.com/MAXCUK/renwei/main/skills/renwei-deai/data/rules.json` 拉一份放到 `<工作区>/.dsh/tools/renwei/data/rules.json`。
+- 直连不通时会自动尝试本机代理（`HTTPS_PROXY` 环境变量，或 `127.0.0.1:7890` / `10809` / `1080`）。
+- 上游：`MAXCUK/renwei`（MIT License，Copyright (c) 2026 mol）。要商用或再分发，请自行核对上游许可并保留其版权声明。
+
+没装这份表也能用面板与写作流程，只是「人味报告」会跳过，并在回执里写「未装词料库」。

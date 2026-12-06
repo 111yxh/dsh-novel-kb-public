@@ -1313,7 +1313,20 @@ window.__ModuleLoader__.load({
         }
       }, [patch]);
 
-      const fixEnv = useCallback(async (forceTools) => {
+      const installCorpus = useCallback(async () => {
+    patch({ busy: '下载人味语料库…', error: null, note: null });
+    try {
+      const r = await call('installCorpus', {});
+      const kb = r && r.bytes ? Math.round(r.bytes / 1024) : 0;
+      patch({ busy: null, note: '已安装：' + (r && r.file ? r.file : '') + '（' + kb + ' KB，' + (r && r.rules ? r.rules : 0) + ' 条）' });
+      const d = await call('envcheck', {});
+      patch({ env: d });
+    } catch (e) {
+      patch({ busy: null, note: null, error: '下载失败：' + ((e && e.message) || e) + '（需要能访问 githubusercontent，或开代理）' });
+    }
+  }, [patch, state.active]);
+
+  const fixEnv = useCallback(async (forceTools) => {
         patch({ busy: forceTools ? '覆盖工具…' : '补齐缺失…', error: null, note: null });
         try {
           const r = await call('envfix', { forceTools: !!forceTools });
@@ -3094,7 +3107,8 @@ window.__ModuleLoader__.load({
               ]),
               h('div', { key: 'ft', style: { display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' } }, [
                 h(Btn, { key: 'fx', kind: 'pri', onClick: () => fixEnv(false) }, '补齐缺失'),
-                h(Btn, { key: 'fo', onClick: () => fixEnv(true) }, '强制覆盖工具（用插件自带版本）'),
+                h(Btn, { key: 'ic', onClick: () => installCorpus() }, '安装人味语料库（第三方 MIT）'),
+              h(Btn, { key: 'fo', onClick: () => fixEnv(true) }, '强制覆盖工具（用插件自带版本）'),
                 h('span', { key: 'sp', style: { flex: 1 } }),
                 h('span', { key: 'tip', style: { fontSize: 10.5, color: 'var(--fg2)', alignSelf: 'center' } },
                   '缺了才补；覆盖会盖掉你手改过的脚本'),
