@@ -3107,7 +3107,8 @@ window.__ModuleLoader__.load({
               ]),
               h('div', { key: 'ft', style: { display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' } }, [
                 h(Btn, { key: 'fx', kind: 'pri', onClick: () => fixEnv(false) }, '补齐缺失'),
-                h(Btn, { key: 'ic', onClick: () => installCorpus() }, '安装人味语料库（第三方 MIT）'),
+                (envData && envData.corpus && envData.corpus.exists ? null
+                : h(Btn, { key: 'ic', onClick: () => installCorpus() }, '本机缺人味语料库，一键获取（第三方 MIT）')),
               h(Btn, { key: 'fo', onClick: () => fixEnv(true) }, '强制覆盖工具（用插件自带版本）'),
                 h('span', { key: 'sp', style: { flex: 1 } }),
                 h('span', { key: 'tip', style: { fontSize: 10.5, color: 'var(--fg2)', alignSelf: 'center' } },

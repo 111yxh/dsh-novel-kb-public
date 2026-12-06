@@ -352,6 +352,8 @@ async function ensureAssets() {
 }
 
 async function envCheck() {
+  const cdir = path.join(toolsDir(), 'renwei', 'data', 'rules.json');
+  const corpus = { file: cdir, exists: existsSync(cdir), bytes: existsSync(cdir) ? statSync(cdir).size : 0 };
   const ws = resolveWorkspace();
   const sdir = path.join(ws, '.dsh', 'tools');
   const tsrc = path.join(assetsDir(), 'tools');
@@ -381,7 +383,9 @@ async function envCheck() {
     } catch { /* 没有 */ }
     projects.push({ id: name, kbq: ver, stale: ver !== KBQ_VER });
   }
-  return { workspace: ws, want: KBQ_VER, tools, global17: { chars: c17chars, ok: c17chars > 100 }, projects };
+  return { workspace: ws, want: KBQ_VER, tools, global17: { chars: c17chars, ok: c17chars > 100 }, projects,
+    corpus,
+  };
 }
 
 async function envFix({ forceTools } = {}) {
