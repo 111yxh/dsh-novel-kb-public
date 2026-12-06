@@ -535,9 +535,9 @@ window.__ModuleLoader__.load({
       const tail = (need || '').trim();
       const isSide = s.id === 'side' || s.skill === 'novel-kb-side-story';
       const lines = ['/' + s.skill, '', '知识库：`' + i.dir + '`'];
-      if (NUDGE_TEXT) {
+      if (NUDGE_TEXT && !isSide) {
         lines.push('');
-        lines.push('这一章的两条硬要求（宿主刚算的，照它写）：');
+        lines.push('动笔前跑这两条，把输出贴进回执：');
         for (const one of NUDGE_TEXT.split('\n')) if (one.trim()) lines.push('- ' + one.trim());
       }
 

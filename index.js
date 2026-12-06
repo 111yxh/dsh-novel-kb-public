@@ -1346,27 +1346,15 @@ function foreshadowHint(meta) {
 /* 这一章的两条硬要求（宿主实时算，供技能提示词与「复制要求」用） */
 function nudgesOf(meta) {
   if (!meta || !meta.id) return [];
-  const sh = shapeHint(meta);
-  const fs = foreshadowHint(meta);
-  const lines = [];
-  if (sh) {
-    lines.push('骨架：上一章 ' + sh.name + ' 是「' + sh.open + '开头 → ' + sh.end + '收尾」；本章开头不许再用' + sh.open + '，收尾不许再用' + sh.end + '（开头四类：时间/动作/对白/物件描写；收尾四类：对白/短句/叙述收束/回望）。');
-  } else {
-    lines.push('骨架：还没有上一章，开头收尾随意挑，但写完在 08 记一行「本章骨架：开头=X / 收尾=Y」。');
-  }
-  if (fs) {
-    lines.push('伏笔：最早一条未回收是 ' + String(fs.no) + '（ch' + String(fs.laid) + ' 埋的：' + String(fs.what) + '，原打算 ' + String(fs.plan) + '）；这一章至少给它回声，能收就收。');
-  } else {
-    lines.push('伏笔：台账里没有未回收的；本章最多新增一条（跑 foreshadow.py add）。');
-  }
-  // 这两条命令必须跟着一起给：光给结论，旧对话里的 agent 会照上面的旧结论写。
+  // 只给命令，不给结论：上一章名、要回声的第几条都会变，写死在提示词里只会过期。
   const py = 'python "' + path.join(toolsDir(), 'shape.py') + '"';
   const fy = 'python "' + path.join(toolsDir(), 'foreshadow.py') + '"';
   const kb = path.join(projectsRoot(), meta.id, 'kb');
-  lines.push('动笔前先跑这两条，把输出原样贴进回执，再开始写：');
-  lines.push('  ' + py + ' --drafts "' + draftsRoot(meta) + '" --n 4');
-  lines.push('  ' + fy + ' list --kb "' + kb + '"');
-  return lines;
+  return [
+    '动笔前先跑这两条，把输出原样贴进回执，再开始写：',
+    '  ' + py + ' --drafts "' + draftsRoot(meta) + '" --n 4',
+    '  ' + fy + ' list --kb "' + kb + '"',
+  ];
 }
 
 /* 一键落账：把宿主能机械完成的三件事做掉（agent 那边被沙箱挡住时用这个） */
@@ -1786,23 +1774,7 @@ ${debts.length ? debts.join("\n") : "（债表是空的：先去 kb/08 与 kb/15
 - 只读命令（不受沙箱影响，能跑就跑）：
   - 骨架：python "${TOOLS_P}\\shape.py" --drafts "<上面那个正文目录>" --n 4 —— 看最后两行，本章开头/收尾必须与上一章不同。
   - 伏笔：python "${TOOLS_P}\\foreshadow.py" list --kb "<KB>" —— 取账龄最长的一条（标了「长线」的不催，只要求每 20 章给一次回声）。
-- 下面是宿主此刻算出来的现值（命令跑不了就按它写，写完照样在 08 记一行）：
-${(() => {
-  const sh = shapeHint(meta);
-  const fs = foreshadowHint(meta);
-  const out = [];
-  if (sh) {
-    out.push('- 骨架：上一章 ' + sh.name + ' 是「' + sh.open + '开头 → ' + sh.end + '收尾」。**本章开头不许再用' + sh.open + '，收尾不许再用' + sh.end + '**（四个开头类型：时间 / 动作 / 对白 / 物件描写；四个收尾：对白 / 短句 / 叙述收束 / 回望）。写完在 08 记一行「本章骨架：开头=X / 收尾=Y / 场景数=N」。');
-  } else {
-    out.push('- 骨架：（还没有上一章，随意挑一个开头，但要在 08 记一行「本章骨架：开头=X / 收尾=Y」。）');
-  }
-  if (fs) {
-    out.push('- 伏笔：最早一条还没收的是 **' + String(fs.no) + '（ch' + String(fs.laid) + ' 埋的：' + String(fs.what) + '，原打算 ' + String(fs.plan) + '）**。这一章至少要给它**回声**（让它露一次面、被提一句、被人碰一下），能收就收；收完跑 foreshadow.py close。**不许完全不理它**。');
-  } else {
-    out.push('- 伏笔：（台账里没有未回收的。本章可以新增一条，最多一条，跑 foreshadow.py add 记下。）');
-  }
-  return out.join('\n');
-})()}
+- 判法写在技能 0.048 里：首先看上一章怎么开头/怎么收，换一个；伏笔取账龄最长的那一条，给一次回声。命令跑不了就在回执写「命令未跑」，不要猜。
 
 ## 硬规则
 - 设定只从原文与知识库来；知识库没写的，先查原文；原文也没有，就留空，不许编。
