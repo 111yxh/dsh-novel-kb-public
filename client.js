@@ -15,6 +15,26 @@ window.__ModuleLoader__.load({
     const h = React.createElement;
     const { useState, useEffect, useCallback, useRef } = React;
 
+    /** 随内容自动长高的输入框：写满了就往下扩，滚动条不出现。 */
+    function AutoText({ value, onChange, placeholder, style, rows }) {
+      const ref = useRef(null);
+      const grow = () => {
+        const el = ref.current;
+        if (!el) return;
+        el.style.height = 'auto';
+        el.style.height = Math.max(30, el.scrollHeight + 2) + 'px';
+      };
+      useEffect(grow, [value]);
+      return h('textarea', {
+        ref,
+        rows: rows || 1,
+        value: value || '',
+        placeholder,
+        onChange: (e) => { onChange(e.target.value); grow(); },
+        style: Object.assign({ resize: 'none', overflow: 'hidden', lineHeight: 1.6, fontFamily: 'inherit' }, style || {}),
+      });
+    }
+
     /** 面板里的小记忆（顶栏收起状态等）。localStorage 在沙箱/隐私模式下会抛，一律当没有。 */
     function localGet(key) {
       try { return window.localStorage.getItem(key); } catch (error) { return null; }
@@ -1485,10 +1505,10 @@ window.__ModuleLoader__.load({
               key: k, style: { gridColumn: (k === 'plot' || k === 'origin' || k === 'gazeDebt' || k === 'nextWant') ? '1 / -1' : 'auto' },
             },
               h('div', { style: { fontSize: 10.5, color: 'var(--fg2)', marginBottom: 3 } }, label),
-              h('input', {
+              h(AutoText, {
                 value: modal.brief[k] || '',
                 placeholder: (k === 'words' && modal.skill === 'novel-kb-side-story') ? '可留空（番外不限）' : hint,
-                onChange: (e) => setBrief(k, e.target.value),
+                onChange: (v) => setBrief(k, v),
                 style: {
                   width: '100%', boxSizing: 'border-box', padding: '7px 9px', borderRadius: 8,
                   border: '1px solid var(--line)', background: 'color-mix(in srgb,currentColor 4%,transparent)',
