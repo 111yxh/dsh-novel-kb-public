@@ -237,7 +237,18 @@ async function installCorpus() {
   }
   await mkdir(dir, { recursive: true });
   await writeFile(file, body, 'utf8');
-  return { file, bytes: body.length, rules, source: CORPUS_RAW };
+  // 顺带把上游许可证也存下来（MIT 要求保留版权声明）；拿不到也不影响使用。
+  let license = '';
+  try {
+    const lic = await fetchText(CORPUS_RAW.replace(/\/skills\/.*$/, '/LICENSE'), 8000);
+    if (lic && lic.length > 20) {
+      await writeFile(path.join(toolsDir(), 'renwei', 'LICENSE'), lic, 'utf8');
+      license = 'LICENSE';
+    }
+  } catch {
+    license = '';
+  }
+  return { file, bytes: body.length, rules, source: CORPUS_RAW, license };
 }
 
 // 找一个能跑的 python：优先 py 启动器（Windows 上最稳），其次 python3 / python。
