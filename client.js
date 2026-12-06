@@ -3192,14 +3192,12 @@ window.__ModuleLoader__.load({
                 },
                 skillModal.brief ? briefEditor(skillModal) : null,
                 h('div', { style: { fontSize: 11, color: 'var(--fg2)', margin: '12px 0 6px' } }, '我的需求（一句话就够）'),
-                h('input', {
+                h(AutoText, {
                   value: skillModal.need || '',
                   placeholder: skillModal.needHint || '例如：写第 948 章，清晨，两人在公寓里',
-                  onChange: (e) => {
-                    const need = e.target.value;
-                    patch({ skillModal: { ...skillModal, need, text: skillPrompt(skillModal.info, { skill: skillModal.skill }, need, skillModal.brief) } });
+                  onChange: (v) => {
+                    patch({ skillModal: { ...skillModal, need: v, text: skillPrompt(skillModal.info, { skill: skillModal.skill }, v, skillModal.brief) } });
                   },
-                  onKeyDown: (e) => { if (e.key === 'Enter') runSkill(); },
                   style: {
                     width: '100%', boxSizing: 'border-box', padding: '8px 10px', borderRadius: 8,
                     border: '1px solid var(--line)', background: 'color-mix(in srgb,currentColor 4%,transparent)',
